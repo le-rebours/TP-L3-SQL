@@ -256,6 +256,9 @@ SELECT COUNT(*) FROM auteur;
 
 ## 📝 Exercices suggérés
 
+> [!NOTE]
+> Voici un guide complet SQL [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles. qui provient du site officiel https://learnsql.com/
+
 Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 1. **Requêtes simples** :
@@ -317,4 +320,6 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 - [Documentation MariaDB](https://mariadb.org/documentation/)
 - [Guide DataGrip](https://www.jetbrains.com/help/datagrip/getting-started-with-datagrip.html)
 - [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles.
+
+
 
