@@ -2,7 +2,7 @@
 # TP SQL pour les L3 STS
 
 > [!CAUTION]
-> Ce TP demande des prérequis : **Docker** et un administrateur SQL comme **DataGrip** (JetBrains) ou tout autre client compatible MySQL/MariaDB.
+> Ce TP demande des prérequis : **Docker** et un administrateur SQL comme **DataGrip** (JetBrains) ou tout autre client compatible MariaDB.
 
 ---
 
@@ -99,19 +99,17 @@ erDiagram
    - [Télécharger Docker](https://www.docker.com/get-started)
 2. **Client SQL** : Installez un client SQL pour interagir avec la base de données. Exemples :
    - [DataGrip](https://www.jetbrains.com/datagrip/) (recommandé)
-   - [MySQL Workbench](https://www.mysql.com/products/workbench/)
    - [DBeaver](https://dbeaver.io/)
 
 ---
 
 ## 🚀 Mise en place avec Docker
 
-### 1. Lancer un conteneur MySQL/MariaDB
+### 1. Lancer un conteneur MariaDB
 
-Exécutez la commande suivante pour démarrer un conteneur MySQL avec une base de données nommée `bibliotheque` :
+Exécutez la commande suivante pour démarrer un conteneur MariaDB avec une base de données nommée `bibliotheque` :
 
 ```bash
-# Pour MariaDB
 docker run --name app-mariadb -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
 
 # Alternative avec Docker Compose (si vous avez un fichier docker-compose.yml)
@@ -163,20 +161,18 @@ docker rm -f app-mariadb
 
 ```bash
 # Copier le fichier dans le conteneur
-docker cp bibliotheque_database.sql mysql-bibliotheque:/tmp/bibliotheque_database.sql
+docker cp bibliotheque_database.sql app-mariadb:/tmp/bibliotheque_database.sql
 
 # Importer le fichier dans la base de données
-docker exec -i mysql-bibliotheque mysql -uroot -prootpassword bibliotheque < bibliotheque_database.sql
+docker exec -i app-mariadb mariadb -uroot -prootpassword bibliotheque < bibliotheque_database.sql
 ```
-
-> **⚠️ Note** : Si vous utilisez MariaDB, remplacez `mysql-bibliotheque` par `mariadb-bibliotheque`.
 
 ### Alternative : Importer directement depuis votre machine
 
 Si vous préférez, vous pouvez importer le fichier directement depuis votre terminal sans passer par Docker :
 
 ```bash
-mysql -h 127.0.0.1 -u root -p bibliotheque < bibliotheque_database.sql
+mariadb -h 127.0.0.1 -u root -p bibliotheque < bibliotheque_database.sql
 ```
 
 ---
@@ -192,7 +188,7 @@ Le dossier `raw/` peut contenir des fichiers SQL supplémentaires pour des exerc
 1. Connectez-vous à votre base de données :
 
 ```bash
-mysql -h 127.0.0.1 -u root -p bibliotheque
+mariadb -h 127.0.0.1 -u root -p bibliotheque
 ```
 
 2. Listez les tables pour vérifier que l'importation a réussi :
@@ -210,7 +206,7 @@ SELECT COUNT(*) FROM auteur;
 
 ---
 
-## 🛠️ Utiliser un client SQL (DataGrip, MySQL Workbench, etc.)
+## 🛠️ Utiliser un client SQL (DataGrip, DBeaver, etc.)
 
 1. **Configurer une nouvelle connexion** :
    - **Hôte** : `127.0.0.1` ou `localhost`
@@ -249,7 +245,7 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 ## 📌 Notes supplémentaires
 
-- Le fichier `bibliotheque_database.sql` est au format **SQL standard compatible MySQL/MariaDB**.
+- Le fichier `bibliotheque_database.sql` est au format **SQL standard compatible MariaDB**.
 - **Encodage** : UTF-8.
 - **Taille** : ~11 Mo.
 - Pour compresser ou décompresser les fichiers RAW, utilisez :
@@ -265,12 +261,12 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 ## 🚨 Problèmes courants
 
-1. **Erreur de connexion à MySQL** :
+1. **Erreur de connexion à MariaDB** :
    - Vérifiez que le conteneur Docker est en cours d'exécution (`docker ps`).
    - Assurez-vous que le port `3306` n'est pas déjà utilisé.
 
 2. **Erreur d'importation** :
-   - Vérifiez que le fichier SQL est valide et compatible avec MySQL/MariaDB.
+   - Vérifiez que le fichier SQL est valide et compatible avec MariaDB.
    - Assurez-vous que la base de données `bibliotheque` existe.
 
 3. **Problèmes de permissions** :
@@ -283,8 +279,6 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 ## 📚 Ressources utiles
 
-- [Documentation MySQL](https://dev.mysql.com/doc/)
 - [Documentation MariaDB](https://mariadb.org/documentation/)
-- [Tutoriel Docker pour MySQL](https://hub.docker.com/_/mysql)
 - [Guide DataGrip](https://www.jetbrains.com/help/datagrip/getting-started-with-datagrip.html)
 
