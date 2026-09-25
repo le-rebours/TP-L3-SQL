@@ -2,6 +2,277 @@
 # TP SQL pour les L3 STS
 
 > [!CAUTION]
-> Ce TP demande des prérequis "Docker" et un administrateur SQL comme DataGrip de chez JetBrain
+> Ce TP demande des prérequis : **Docker** et un administrateur SQL comme **DataGrip** (JetBrains) ou tout autre client compatible MySQL/MariaDB.
 
+---
+
+## 📌 Introduction
+Ce TP a pour objectif de vous familiariser avec la manipulation d'une base de données SQL dans un environnement Docker. Vous allez travailler avec une base de données complète de **bibliothèque**, contenant des tables liées pour représenter des auteurs, des livres, des utilisateurs, des emprunts, des commandes et des catégories.
+
+---
+
+## 📊 Structure de la base de données
+
+La base de données `bibliotheque` contient les tables suivantes :
+
+```mermaid
+erDiagram
+    auteur ||--o{ livre : "écrit"
+    livre ||--o{ livre_categorie : "appartient à"
+    categorie ||--o{ livre_categorie : "contient"
+    livre ||--o{ emprunt : "emprunté"
+    utilisateur ||--o{ emprunt : "emprunte"
+    utilisateur ||--o{ commande : "passe"
+    commande ||--|{ livre : "contient"
+
+    auteur {
+        int id PK
+        string nom
+        string prenom
+        text biographie
+        date date_naissance
+    }
+
+    livre {
+        int id PK
+        string titre
+        string isbn
+        text resume
+        int annee_publication
+        int auteur_id FK
+    }
+
+    utilisateur {
+        int id PK
+        string nom
+        string prenom
+        string email
+        string adresse
+        string ville
+        string code_postal
+    }
+
+    emprunt {
+        int id PK
+        int livre_id FK
+        int utilisateur_id FK
+        date date_emprunt
+        date date_retour
+        text commentaire
+        int note
+    }
+
+    commande {
+        int id PK
+        int utilisateur_id FK
+        date date_commande
+        decimal montant_total
+        string statut
+    }
+
+    categorie {
+        int id PK
+        string nom
+        text description
+    }
+
+    livre_categorie {
+        int livre_id FK,PK
+        int categorie_id FK,PK
+    }
+```
+
+### 📋 Détails des données
+- **500 auteurs** avec biographies détaillées.
+- **5000 livres** avec résumés, ISBN, genres, etc.
+- **2000 utilisateurs** avec adresses, emails, etc.
+- **10 000 emprunts** avec dates, commentaires et notes.
+- **2000 commandes** avec factures et statuts.
+- **20 catégories** de livres.
+- **15 000 relations** entre livres et catégories (relation *many-to-many*).
+
+---
+
+## ⚙️ Prérequis
+
+1. **Docker** : Assurez-vous que Docker est installé et en cours d'exécution sur votre machine.
+   - [Télécharger Docker](https://www.docker.com/get-started)
+2. **Client SQL** : Installez un client SQL pour interagir avec la base de données. Exemples :
+   - [DataGrip](https://www.jetbrains.com/datagrip/) (recommandé)
+   - [MySQL Workbench](https://www.mysql.com/products/workbench/)
+   - [DBeaver](https://dbeaver.io/)
+
+---
+
+## 🚀 Mise en place avec Docker
+
+### 1. Lancer un conteneur MySQL/MariaDB
+
+Exécutez la commande suivante pour démarrer un conteneur MySQL avec une base de données nommée `bibliotheque` :
+
+```bash
+# Pour MySQL
+docker run --name mysql-bibliotheque -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mysql:latest
+
+# Pour MariaDB
+docker run --name mariadb-bibliotheque -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
+```
+
+> **⚠️ Note** : Remplacez `rootpassword` par un mot de passe sécurisé de votre choix.
+
+### 2. Vérifier que le conteneur est en cours d'exécution
+
+```bash
+docker ps
+```
+
+Vous devriez voir votre conteneur `mysql-bibliotheque` ou `mariadb-bibliotheque` dans la liste.
+
+---
+
+## 📥 Importer la base de données
+
+### Importer le fichier `bibliotheque_database.sql`
+
+1. Copiez le fichier `bibliotheque_database.sql` dans un répertoire accessible.
+2. Exécutez la commande suivante pour importer le fichier dans votre conteneur Docker :
+
+```bash
+# Copier le fichier dans le conteneur
+docker cp bibliotheque_database.sql mysql-bibliotheque:/tmp/bibliotheque_database.sql
+
+# Importer le fichier dans la base de données
+docker exec -i mysql-bibliotheque mysql -uroot -prootpassword bibliotheque < bibliotheque_database.sql
+```
+
+> **⚠️ Note** : Si vous utilisez MariaDB, remplacez `mysql-bibliotheque` par `mariadb-bibliotheque`.
+
+### Alternative : Importer directement depuis votre machine
+
+Si vous préférez, vous pouvez importer le fichier directement depuis votre terminal sans passer par Docker :
+
+```bash
+mysql -h 127.0.0.1 -u root -p bibliotheque < bibliotheque_database.sql
+```
+
+---
+
+## 📁 Utilisation des fichiers RAW
+
+Le dossier `raw/` contient des fichiers SQL supplémentaires pour des exercices complémentaires :
+- `raw/etablissement.sql` : Base de données pour un système de gestion d'établissement.
+- `raw/entreprise.sql` : Base de données pour un système de gestion d'entreprise.
+
+### Importer un fichier RAW
+
+Pour importer un fichier RAW dans votre base de données, utilisez la même méthode que pour `bibliotheque_database.sql` :
+
+```bash
+# Exemple pour importer etablissement.sql
+docker cp raw/etablissement.sql mysql-bibliotheque:/tmp/etablissement.sql
+docker exec -i mysql-bibliotheque mysql -uroot -prootpassword bibliotheque < /tmp/etablissement.sql
+```
+
+---
+
+## 🔍 Vérifier l'importation
+
+1. Connectez-vous à votre base de données :
+
+```bash
+mysql -h 127.0.0.1 -u root -p bibliotheque
+```
+
+2. Listez les tables pour vérifier que l'importation a réussi :
+
+```sql
+SHOW TABLES;
+```
+
+3. Exécutez une requête simple pour vérifier les données :
+
+```sql
+SELECT COUNT(*) FROM livre;
+SELECT COUNT(*) FROM auteur;
+```
+
+---
+
+## 🛠️ Utiliser un client SQL (DataGrip, MySQL Workbench, etc.)
+
+1. **Configurer une nouvelle connexion** :
+   - **Hôte** : `127.0.0.1` ou `localhost`
+   - **Port** : `3306`
+   - **Utilisateur** : `root`
+   - **Mot de passe** : `rootpassword` (ou celui que vous avez défini)
+   - **Base de données** : `bibliotheque`
+
+2. **Tester la connexion** et explorer les tables.
+
+---
+
+## 📝 Exercices suggérés
+
+Voici quelques idées d'exercices pour travailler avec cette base de données :
+
+1. **Requêtes simples** :
+   - Lister tous les livres écrits par un auteur spécifique.
+   - Trouver les 10 livres les plus empruntés.
+   - Calculer le nombre total d'emprunts par utilisateur.
+
+2. **Requêtes avancées** :
+   - Trouver les auteurs dont les livres ont été empruntés plus de 100 fois.
+   - Calculer le chiffre d'affaires total par commande.
+   - Lister les catégories les plus populaires (nombre de livres par catégorie).
+
+3. **Jointures et sous-requêtes** :
+   - Lister les livres qui n'ont jamais été empruntés.
+   - Trouver les utilisateurs qui ont emprunté des livres dans une catégorie spécifique.
+
+4. **Fonctions d'agrégation** :
+   - Calculer la note moyenne des livres.
+   - Trouver le montant total des commandes par utilisateur.
+
+---
+
+## 📌 Notes supplémentaires
+
+- Le fichier `bibliotheque_database.sql` est au format **SQL standard compatible MySQL/MariaDB**.
+- **Encodage** : UTF-8.
+- **Taille** : ~11 Mo.
+- Pour compresser ou décompresser les fichiers RAW, utilisez :
+  ```bash
+  # Compresser
+  zip raw.zip raw/*.sql
+
+  # Décompresser
+  unzip raw.zip -d raw/
+  ```
+
+---
+
+## 🚨 Problèmes courants
+
+1. **Erreur de connexion à MySQL** :
+   - Vérifiez que le conteneur Docker est en cours d'exécution (`docker ps`).
+   - Assurez-vous que le port `3306` n'est pas déjà utilisé.
+
+2. **Erreur d'importation** :
+   - Vérifiez que le fichier SQL est valide et compatible avec MySQL/MariaDB.
+   - Assurez-vous que la base de données `bibliotheque` existe.
+
+3. **Problèmes de permissions** :
+   - Si vous rencontrez des erreurs de permissions, essayez d'utiliser `sudo` ou de modifier les permissions du fichier :
+     ```bash
+     chmod 644 bibliotheque_database.sql
+     ```
+
+---
+
+## 📚 Ressources utiles
+
+- [Documentation MySQL](https://dev.mysql.com/doc/)
+- [Documentation MariaDB](https://mariadb.org/documentation/)
+- [Tutoriel Docker pour MySQL](https://hub.docker.com/_/mysql)
+- [Guide DataGrip](https://www.jetbrains.com/help/datagrip/getting-started-with-datagrip.html)
 
