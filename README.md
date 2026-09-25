@@ -112,7 +112,7 @@ Exécutez la commande suivante pour démarrer un conteneur MySQL avec une base d
 
 ```bash
 # Pour MariaDB
-docker run --name mariadb-bibliotheque -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
+docker run --name app-mariadb -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
 
 # Alternative avec Docker Compose (si vous avez un fichier docker-compose.yml)
 docker compose up -d
@@ -126,7 +126,31 @@ docker compose up -d
 docker ps
 ```
 
-Vous devriez voir votre conteneur `mysql-bibliotheque` ou `mariadb-bibliotheque` dans la liste.
+Vous devriez voir votre conteneur `app-mariadb` dans la liste.
+
+### 3. Commandes utiles pour Docker
+
+Voici quelques commandes supplémentaires pour interagir avec votre conteneur :
+
+```bash
+# Voir les logs du conteneur (pour déboguer)
+docker logs app-mariadb
+
+# Voir les logs en temps réel (suivre les nouvelles entrées)
+docker logs -f app-mariadb
+
+# Entrer dans le conteneur en mode interactif (Bash)
+docker exec -it app-mariadb bash
+
+# Arrêter le conteneur
+docker stop app-mariadb
+
+# Redémarrer le conteneur
+docker restart app-mariadb
+
+# Supprimer le conteneur (attention : les données seront perdues si non sauvegardées)
+docker rm -f app-mariadb
+```
 
 ---
 
