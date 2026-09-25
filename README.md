@@ -111,11 +111,11 @@ erDiagram
 Exécutez la commande suivante pour démarrer un conteneur MySQL avec une base de données nommée `bibliotheque` :
 
 ```bash
-# Pour MySQL
-docker run --name mysql-bibliotheque -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mysql:latest
-
 # Pour MariaDB
 docker run --name mariadb-bibliotheque -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
+
+# Alternative avec Docker Compose (si vous avez un fichier docker-compose.yml)
+docker compose up -d
 ```
 
 > **⚠️ Note** : Remplacez `rootpassword` par un mot de passe sécurisé de votre choix.
@@ -159,19 +159,7 @@ mysql -h 127.0.0.1 -u root -p bibliotheque < bibliotheque_database.sql
 
 ## 📁 Utilisation des fichiers RAW
 
-Le dossier `raw/` contient des fichiers SQL supplémentaires pour des exercices complémentaires :
-- `raw/etablissement.sql` : Base de données pour un système de gestion d'établissement.
-- `raw/entreprise.sql` : Base de données pour un système de gestion d'entreprise.
-
-### Importer un fichier RAW
-
-Pour importer un fichier RAW dans votre base de données, utilisez la même méthode que pour `bibliotheque_database.sql` :
-
-```bash
-# Exemple pour importer etablissement.sql
-docker cp raw/etablissement.sql mysql-bibliotheque:/tmp/etablissement.sql
-docker exec -i mysql-bibliotheque mysql -uroot -prootpassword bibliotheque < /tmp/etablissement.sql
-```
+Le dossier `raw/` peut contenir des fichiers SQL supplémentaires pour des exercices complémentaires. Dans ce TP, **seul le fichier `bibliotheque_database.sql` sera utilisé**.
 
 ---
 
