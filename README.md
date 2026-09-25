@@ -167,7 +167,7 @@ docker cp bibliotheque_database.sql app-mariadb:/tmp/bibliotheque_database.sql
 docker exec -i app-mariadb mariadb -uroot -prootpassword bibliotheque < bibliotheque_database.sql
 ```
 
-### Alternative : Importer directement depuis votre machine
+### Alternative : Importer directement depuis votre machine (si vous avez le client Mysql)
 
 Si vous préférez, vous pouvez importer le fichier directement depuis votre terminal sans passer par Docker :
 
