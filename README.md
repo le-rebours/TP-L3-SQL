@@ -11,6 +11,41 @@ Ce TP a pour objectif de vous familiariser avec la manipulation d'une base de do
 
 ---
 
+## 📚 Rappel des commandes SQL
+
+Voici un schéma récapitulatif des principales catégories de commandes SQL :
+
+```mermaid
+mindmap
+  root((SQL))
+    DDL
+      CREATE
+      DROP
+      ALTER
+      TRUNCATE
+    DML
+      INSERT
+      UPDATE
+      DELETE
+    DCL
+      GRANT
+      REVOKE
+    TCL
+      COMMIT
+      ROLLBACK
+    DQL
+      SELECT
+```
+
+**Légende** :
+- **DDL** (Data Definition Language) : Définition du schéma de la base de données.
+- **DML** (Data Manipulation Language) : Manipulation des données.
+- **DCL** (Data Control Language) : Gestion des droits d'accès.
+- **TCL** (Transaction Control Language) : Gestion des transactions.
+- **DQL** (Data Query Language) : Requêtage des données.
+
+---
+
 ## 📊 Structure de la base de données
 
 La base de données `bibliotheque` contient les tables suivantes :
