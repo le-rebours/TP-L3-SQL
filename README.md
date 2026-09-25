@@ -316,4 +316,5 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 - [Documentation MariaDB](https://mariadb.org/documentation/)
 - [Guide DataGrip](https://www.jetbrains.com/help/datagrip/getting-started-with-datagrip.html)
+- [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles.
 
