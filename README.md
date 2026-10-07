@@ -7,7 +7,15 @@
 ---
 
 ## 📌 Introduction
+
 Ce TP a pour objectif de vous familiariser avec la manipulation d'une base de données SQL dans un environnement Docker. Vous allez travailler avec une base de données complète de **bibliothèque**, contenant des tables liées pour représenter des auteurs, des livres, des utilisateurs, des emprunts, des commandes et des catégories.
+
+> [!WARNING]
+> La base fournie est **volontairement « sale »** à des fins pédagogiques :
+> - **aucun index secondaire** ni clé étrangère n'a été créé,
+> - des **doublons** et des **données orphelines** ont été injectés.
+>
+> À vous de diagnostiquer ces problèmes (`EXPLAIN`, `GROUP BY ... HAVING`, `LEFT JOIN ... IS NULL`) puis de mettre en place les bonnes pratiques : index, contraintes `UNIQUE`, clés étrangères. L'inventaire complet des anomalies est disponible dans [`sql/DONNEES_TP.md`](./sql/DONNEES_TP.md) *(réservé au correcteur !)*.
 
 ---
 
@@ -48,83 +56,116 @@ mindmap
 
 ## 📊 Structure de la base de données
 
-La base de données `bibliotheque` contient les tables suivantes :
+La base de données `app_db` contient les tables suivantes :
 
 ```mermaid
 erDiagram
-    auteur ||--o{ livre : "écrit"
-    livre ||--o{ livre_categorie : "appartient à"
-    categorie ||--o{ livre_categorie : "contient"
-    livre ||--o{ emprunt : "emprunté"
-    utilisateur ||--o{ emprunt : "emprunte"
-    utilisateur ||--o{ commande : "passe"
-    commande ||--|{ livre : "contient"
+    auteurs ||--o{ livres : "écrit"
+    livres ||--o{ livres_categories : "appartient à"
+    categories ||--o{ livres_categories : "contient"
+    livres ||--o{ emprunts : "emprunté"
+    utilisateurs ||--o{ emprunts : "emprunte"
+    utilisateurs ||--o{ commandes : "passe"
+    commandes ||--|{ commande_lignes : "contient"
+    livres ||--o{ commande_lignes : "détail"
 
-    auteur {
+    auteurs {
         int id PK
         string nom
         string prenom
-        text biographie
+        string nationalite
         date date_naissance
+        date date_deces
+        text biographie
     }
 
-    livre {
+    livres {
         int id PK
         string titre
         string isbn
-        text resume
         int annee_publication
+        string genre
+        text resume
+        int nb_pages
+        string editeur
+        decimal prix
+        int stock
+        string langue
         int auteur_id FK
     }
 
-    utilisateur {
+    utilisateurs {
         int id PK
         string nom
         string prenom
         string email
+        string telephone
         string adresse
         string ville
         string code_postal
+        string pays
+        date date_inscription
     }
 
-    emprunt {
+    emprunts {
         int id PK
-        int livre_id FK
         int utilisateur_id FK
+        int livre_id FK
         date date_emprunt
-        date date_retour
-        text commentaire
+        date date_retour_prevue
+        date date_retour_effective
         int note
+        text commentaire
     }
 
-    commande {
+    commandes {
         int id PK
         int utilisateur_id FK
         date date_commande
-        decimal montant_total
         string statut
+        string numero_facture
+        date date_facture
+        string adresse_facturation
+        decimal montant_ht
+        decimal montant_tva
+        decimal montant_ttc
+        string mode_paiement
     }
 
-    categorie {
+    commande_lignes {
+        int id PK
+        int commande_id FK
+        int livre_id FK
+        int quantite
+        decimal prix_unitaire
+    }
+
+    categories {
         int id PK
         string nom
-        text description
+        string description
     }
 
-    livre_categorie {
-        int livre_id FK,PK
-        int categorie_id FK,PK
+    livres_categories {
+        int livre_id FK
+        int categorie_id FK
     }
 ```
 
+> [!NOTE]
+> Le diagramme ci-dessus représente les relations **logiques** entre les tables.
+> Dans la base importée, **aucune clé étrangère n'existe encore** : c'est à vous
+> de les créer après avoir nettoyé les données.
+
 ### 📋 Détails des données
-- **500 auteurs** avec biographies détaillées.
-- **5000 livres** avec résumés, ISBN, genres, etc.
-- **2000 utilisateurs** avec adresses, emails, etc.
-- **10 000 emprunts** avec dates, commentaires et notes.
-- **2000 commandes** avec factures et statuts.
-- **20 catégories** de livres.
-- **15 000 relations** entre livres et catégories (relation *many-to-many*).
+
+- **1000 auteurs** avec biographies détaillées.
+- **10 000 livres** avec résumés, ISBN (valides), genres, éditeurs, prix...
+- **4000 utilisateurs** avec adresses, emails, téléphones...
+- **20 000 emprunts** avec dates, commentaires et notes.
+- **4000 commandes** avec factures, statuts et lignes de commande (détail).
+- **40 catégories** de livres.
+- **30 000 relations** entre livres et catégories (relation *many-to-many*).
 
 ---
 
@@ -135,23 +176,28 @@ erDiagram
 2. **Client SQL** : Installez un client SQL pour interagir avec la base de données. Exemples :
    - [DataGrip](https://www.jetbrains.com/datagrip/) (recommandé)
    - [DBeaver](https://dbeaver.io/)
+   - phpMyAdmin est également fourni dans la stack Docker (voir ci-dessous).
 
 ---
 
 ## 🚀 Mise en place avec Docker
 
-### 1. Lancer un conteneur MariaDB
+### 1. Démarrer la stack
 
-Exécutez la commande suivante pour démarrer un conteneur MariaDB avec une base de données nommée `bibliotheque` :
+Le fichier [`docker/compose.yml`](./docker/compose.yml) définit deux services :
+
+- **app-mariadb** : le serveur MariaDB (base `app_db`), port `3306`,
+- **app-pma** : une interface phpMyAdmin, port `8082`.
 
 ```bash
-docker run --name app-mariadb -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=bibliotheque -p 3306:3306 -d mariadb:latest
-
-# Alternative avec Docker Compose (si vous avez un fichier docker-compose.yml)
+cd docker
 docker compose up -d
 ```
 
-> **⚠️ Note** : Remplacez `rootpassword` par un mot de passe sécurisé de votre choix.
+> [!TIP]
+> Un dump déjà importé est conservé dans le volume `./dbdata` : si le conteneur
+> démarre avec des données existantes, il ne réexécute pas les scripts d'init.
+> Pour repartir de zéro : `docker compose down -v` puis supprimez le dossier `dbdata/`.
 
 ### 2. Vérifier que le conteneur est en cours d'exécution
 
@@ -159,11 +205,20 @@ docker compose up -d
 docker ps
 ```
 
-Vous devriez voir votre conteneur `app-mariadb` dans la liste.
+Vous devriez voir vos conteneurs `app-mariadb` et `app-pma` dans la liste.
 
-### 3. Commandes utiles pour Docker
+### 3. Identifiants
 
-Voici quelques commandes supplémentaires pour interagir avec votre conteneur :
+| Élément | Valeur |
+|---|---|
+| Base de données | `app_db` |
+| Utilisateur | `lerebours` |
+| Mot de passe | `lr75` |
+| Root (mot de passe) | `lr75root` |
+| Hôte / Port | `127.0.0.1` / `3306` |
+| phpMyAdmin | `http://localhost:8082` |
+
+### 4. Commandes utiles pour Docker
 
 ```bash
 # Voir les logs du conteneur (pour déboguer)
@@ -175,46 +230,54 @@ docker logs -f app-mariadb
 # Entrer dans le conteneur en mode interactif (Bash)
 docker exec -it app-mariadb bash
 
-# Arrêter le conteneur
-docker stop app-mariadb
+# Arrêter les conteneurs
+docker compose stop
 
-# Redémarrer le conteneur
-docker restart app-mariadb
+# Redémarrer les conteneurs
+docker compose restart
 
-# Supprimer le conteneur (attention : les données seront perdues si non sauvegardées)
-docker rm -f app-mariadb
+# Supprimer les conteneurs (attention : les données seront perdues si non sauvegardées)
+docker compose down
 ```
 
 ---
 
 ## 📥 Importer la base de données
 
-### Importer le fichier `bibliotheque_database.sql`
+### Importer le fichier `sql/bibliotheque.sql`
 
-1. Copiez le fichier `bibliotheque_database.sql` dans un répertoire accessible.
-2. Exécutez la commande suivante pour importer le fichier dans votre conteneur Docker :
-
-```bash
-# Copier le fichier dans le conteneur
-docker cp bibliotheque_database.sql app-mariadb:/tmp/bibliotheque_database.sql
-
-# Importer le fichier dans la base de données
-docker exec -i app-mariadb mariadb -uroot -prootpassword bibliotheque < bibliotheque_database.sql
-```
-
-### Alternative : Importer directement depuis votre machine (si vous avez le client Mysql)
-
-Si vous préférez, vous pouvez importer le fichier directement depuis votre terminal sans passer par Docker :
+Exécutez la commande suivante depuis la racine du projet pour importer le fichier dans votre conteneur Docker :
 
 ```bash
-mariadb -h 127.0.0.1 -u root -p bibliotheque < bibliotheque_database.sql
+docker exec -i app-mariadb mariadb -ulerebours -plr75 app_db < sql/bibliotheque.sql
 ```
+
+Le script est **idempotent** : il supprime et recrée les tables avant d'insérer les données, vous pouvez donc le relancer sans risque pour repartir d'une base propre.
+
+### Alternative : importer directement depuis votre machine (si vous avez le client MariaDB)
+
+```bash
+mariadb -h 127.0.0.1 -u lerebours -plr75 app_db < sql/bibliotheque.sql
+```
+
+### Alternative : via phpMyAdmin
+
+Ouvrez `http://localhost:8082`, connectez-vous avec les identifiants ci-dessus, sélectionnez la base `app_db` puis utilisez l'onglet **Importer** avec le fichier `sql/bibliotheque.sql`.
 
 ---
 
 ## 📁 Utilisation des fichiers RAW
 
-Le dossier `raw/` peut contenir des fichiers SQL supplémentaires pour des exercices complémentaires. Dans ce TP, **seul le fichier `bibliotheque_database.sql` sera utilisé**.
+Le dossier `raw/` contient d'autres jeux de données SQL (`entreprise.sql`, `etablissement.sql`) pour des exercices complémentaires. Dans ce TP, **seul le fichier `sql/bibliotheque.sql` sera utilisé**.
+
+Pour compresser ou décompresser les fichiers RAW :
+```bash
+# Compresser
+zip raw.zip raw/*.sql
+
+# Décompresser
+unzip raw.zip -d raw/
+```
 
 ---
 
@@ -223,7 +286,7 @@ Le dossier `raw/` peut contenir des fichiers SQL supplémentaires pour des exerc
 1. Connectez-vous à votre base de données :
 
 ```bash
-mariadb -h 127.0.0.1 -u root -p bibliotheque
+docker exec -it app-mariadb mariadb -ulerebours -plr75 app_db
 ```
 
 2. Listez les tables pour vérifier que l'importation a réussi :
@@ -232,12 +295,19 @@ mariadb -h 127.0.0.1 -u root -p bibliotheque
 SHOW TABLES;
 ```
 
-3. Exécutez une requête simple pour vérifier les données :
+3. Vérifiez les volumes attendus :
 
 ```sql
-SELECT COUNT(*) FROM livre;
-SELECT COUNT(*) FROM auteur;
+SELECT 'auteurs' AS table_name, COUNT(*) AS nb FROM auteurs
+UNION ALL SELECT 'livres', COUNT(*) FROM livres
+UNION ALL SELECT 'utilisateurs', COUNT(*) FROM utilisateurs
+UNION ALL SELECT 'emprunts', COUNT(*) FROM emprunts
+UNION ALL SELECT 'commandes', COUNT(*) FROM commandes
+UNION ALL SELECT 'categories', COUNT(*) FROM categories
+UNION ALL SELECT 'livres_categories', COUNT(*) FROM livres_categories;
 ```
+
+Résultat attendu : `1000, 10000, 4000, 20000, 4000, 40, 30000`.
 
 ---
 
@@ -246,9 +316,9 @@ SELECT COUNT(*) FROM auteur;
 1. **Configurer une nouvelle connexion** :
    - **Hôte** : `127.0.0.1` ou `localhost`
    - **Port** : `3306`
-   - **Utilisateur** : `root`
-   - **Mot de passe** : `rootpassword` (ou celui que vous avez défini)
-   - **Base de données** : `bibliotheque`
+   - **Utilisateur** : `lerebours`
+   - **Mot de passe** : `lr75`
+   - **Base de données** : `app_db`
 
 2. **Tester la connexion** et explorer les tables.
 
@@ -257,43 +327,65 @@ SELECT COUNT(*) FROM auteur;
 ## 📝 Exercices suggérés
 
 > [!NOTE]
-> Voici un guide complet SQL [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles. qui provient du site officiel https://learnsql.com/
+> Voici un guide complet SQL [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles, qui provient du site officiel https://learnsql.com/
 
-Voici quelques idées d'exercices pour travailler avec cette base de données :
+### 1. Requêtes simples
 
-1. **Requêtes simples** :
-   - Lister tous les livres écrits par un auteur spécifique.
-   - Trouver les 10 livres les plus empruntés.
-   - Calculer le nombre total d'emprunts par utilisateur.
+- Lister tous les livres écrits par un auteur spécifique.
+- Trouver les 10 livres les plus empruntés.
+- Calculer le nombre total d'emprunts par utilisateur.
 
-2. **Requêtes avancées** :
-   - Trouver les auteurs dont les livres ont été empruntés plus de 100 fois.
-   - Calculer le chiffre d'affaires total par commande.
-   - Lister les catégories les plus populaires (nombre de livres par catégorie).
+### 2. Requêtes avancées
 
-3. **Jointures et sous-requêtes** :
-   - Lister les livres qui n'ont jamais été empruntés.
-   - Trouver les utilisateurs qui ont emprunté des livres dans une catégorie spécifique.
+- Trouver les auteurs dont les livres ont été empruntés plus de 100 fois.
+- Calculer le chiffre d'affaires total (montants TTC) par commande.
+- Lister les catégories les plus populaires (nombre de livres par catégorie).
 
-4. **Fonctions d'agrégation** :
-   - Calculer la note moyenne des livres.
-   - Trouver le montant total des commandes par utilisateur.
+### 3. Jointures et sous-requêtes
+
+- Lister les livres qui n'ont jamais été empruntés.
+- Trouver les utilisateurs qui ont emprunté des livres dans une catégorie spécifique.
+
+### 4. Fonctions d'agrégation
+
+- Calculer la note moyenne des livres.
+- Trouver le montant total des commandes par utilisateur.
+
+### 5. Plan d'exécution (`EXPLAIN`) 🐢
+
+La base ne contient **aucun index secondaire** : observez, puis corrigez.
+
+- Exécuter `EXPLAIN` sur une jointure avec filtre (ex. livres de genre `Policier`) et constater le `type=ALL` (scan complet) ;
+- Créer les index pertinents (`livres.genre`, `livres.isbn`, `utilisateurs.email`, `utilisateurs.ville`, `emprunts.livre_id`, `emprunts.utilisateur_id`, `commandes.utilisateur_id`...) ;
+- Comparer le plan d'exécution **avant / après** (`rows` examinées, `key` utilisée) ;
+- Mesurer l'impact avec `ANALYZE FORMAT=JSON` ou sur des requêtes chronométrées.
+
+### 6. Chasse aux doublons 🔍
+
+Des doublons ont été volontairement injectés. Détectez-les puis dédoublonnez :
+
+- Auteurs homonymes, utilisateurs partageant un email, livres au même ISBN ;
+- Emprunts saisis deux fois, numéros de facture en double, relations livre↔catégorie identiques ;
+- Indice : `GROUP BY ... HAVING COUNT(*) > 1`, puis suppression en gardant la « meilleure » ligne (ex. l'`id` le plus petit).
+
+### 7. Données orphelines & intégrité référentielle 🧹
+
+Des lignes référencent des enregistrements inexistants. Détectez-les, corrigez, puis blindez la base :
+
+- Détecter les orphelins avec `LEFT JOIN ... WHERE ... IS NULL` (livres sans auteur, emprunts/commandes d'utilisateurs inexistants, relations invalides...) ;
+- Supprimer ou réparer les lignes fautives ;
+- Créer les **clés étrangères** avec la bonne règle `ON DELETE` (`CASCADE` pour `emprunts`, `commande_lignes` et `livres_categories`, `RESTRICT` pour `livres.auteur_id` et `commandes.utilisateur_id`) ;
+- Ajouter les contraintes `UNIQUE` (ISBN, email, numéro de facture), un `CHECK (note BETWEEN 1 AND 5)` sur `emprunts` et une clé primaire composite `(livre_id, categorie_id)` sur `livres_categories`.
 
 ---
 
 ## 📌 Notes supplémentaires
 
-- Le fichier `bibliotheque_database.sql` est au format **SQL standard compatible MariaDB**.
-- **Encodage** : UTF-8.
-- **Taille** : ~11 Mo.
-- Pour compresser ou décompresser les fichiers RAW, utilisez :
-  ```bash
-  # Compresser
-  zip raw.zip raw/*.sql
-
-  # Décompresser
-  unzip raw.zip -d raw/
-  ```
+- Le fichier `sql/bibliotheque.sql` est au format **SQL standard compatible MariaDB**.
+- **Encodage** : UTF-8 (`utf8mb4`).
+- **Taille** : ~10 Mo.
+- Le dump est généré par le script [`sql/generate_data.py`](./sql/generate_data.py) (données reproductibles, graine fixe) : `python3 sql/generate_data.py sql/bibliotheque.sql`.
+- L'inventaire des anomalies injectées est documenté dans [`sql/DONNEES_TP.md`](./sql/DONNEES_TP.md) *(réservé au correcteur)*.
 
 ---
 
@@ -305,12 +397,12 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 
 2. **Erreur d'importation** :
    - Vérifiez que le fichier SQL est valide et compatible avec MariaDB.
-   - Assurez-vous que la base de données `bibliotheque` existe.
+   - Assurez-vous que la base de données `app_db` existe (elle est créée automatiquement par le conteneur).
 
 3. **Problèmes de permissions** :
    - Si vous rencontrez des erreurs de permissions, essayez d'utiliser `sudo` ou de modifier les permissions du fichier :
      ```bash
-     chmod 644 bibliotheque_database.sql
+     chmod 644 sql/bibliotheque.sql
      ```
 
 ---
@@ -318,8 +410,6 @@ Voici quelques idées d'exercices pour travailler avec cette base de données :
 ## 📚 Ressources utiles
 
 - [Documentation MariaDB](https://mariadb.org/documentation/)
+- [Documentation EXPLAIN (MariaDB)](https://mariadb.com/kb/en/explain/)
 - [Guide DataGrip](https://www.jetbrains.com/help/datagrip/getting-started-with-datagrip.html)
 - [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles.
-
-
-

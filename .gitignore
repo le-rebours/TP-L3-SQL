@@ -1,4 +1,8 @@
 .DS_Store
-raw/etablissement.sql
-raw/entreprise.sql
+raw
 raw.zip
+docker/dbdata
+Notes
+Documentations
+Cours
+sql/generate_data.py
