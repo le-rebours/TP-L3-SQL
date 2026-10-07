@@ -15,7 +15,7 @@ Ce TP a pour objectif de vous familiariser avec la manipulation d'une base de do
 > - **aucun index secondaire** ni clé étrangère n'a été créé,
 > - des **doublons** et des **données orphelines** ont été injectés.
 >
-> À vous de diagnostiquer ces problèmes (`EXPLAIN`, `GROUP BY ... HAVING`, `LEFT JOIN ... IS NULL`) puis de mettre en place les bonnes pratiques : index, contraintes `UNIQUE`, clés étrangères. L'inventaire complet des anomalies est disponible dans [`sql/DONNEES_TP.md`](./sql/DONNEES_TP.md) *(réservé au correcteur !)*.
+> À vous de diagnostiquer ces problèmes (`EXPLAIN`, `GROUP BY ... HAVING`, `LEFT JOIN ... IS NULL`) puis de mettre en place les bonnes pratiques : index, contraintes `UNIQUE`, clés étrangères. L'inventaire complet des anomalies est disponible dans [`cours/DONNEES_TP.md`](./cours/DONNEES_TP.md) *(réservé au correcteur !)*.
 
 ---
 
@@ -329,6 +329,9 @@ Résultat attendu : `1000, 10000, 4000, 20000, 4000, 40, 30000`.
 > [!NOTE]
 > Voici un guide complet SQL [SQL Basics Cheat Sheet](./SQL%20Basics%20Cheat%20Sheet.pdf) : Un résumé des commandes SQL essentielles, qui provient du site officiel https://learnsql.com/
 
+> [!CAUTION]
+> 🎓 **Réservé au correcteur** : la correction détaillée de tous les exercices (requêtes validées + résultats attendus + barème) est disponible dans [`cours/00 - Correction TP SQL.md`](./cours/00%20-%20Correction%20TP%20SQL.md). L'inventaire des anomalies de la base est dans [`cours/DONNEES_TP.md`](./cours/DONNEES_TP.md).
+
 ### 1. Requêtes simples
 
 - Lister tous les livres écrits par un auteur spécifique.
@@ -337,7 +340,7 @@ Résultat attendu : `1000, 10000, 4000, 20000, 4000, 40, 30000`.
 
 ### 2. Requêtes avancées
 
-- Trouver les auteurs dont les livres ont été empruntés plus de 100 fois.
+- Trouver les auteurs dont les livres ont été empruntés plus de 40 fois.
 - Calculer le chiffre d'affaires total (montants TTC) par commande.
 - Lister les catégories les plus populaires (nombre de livres par catégorie).
 
@@ -385,7 +388,7 @@ Des lignes référencent des enregistrements inexistants. Détectez-les, corrige
 - **Encodage** : UTF-8 (`utf8mb4`).
 - **Taille** : ~10 Mo.
 - Le dump est généré par le script [`sql/generate_data.py`](./sql/generate_data.py) (données reproductibles, graine fixe) : `python3 sql/generate_data.py sql/bibliotheque.sql`.
-- L'inventaire des anomalies injectées est documenté dans [`sql/DONNEES_TP.md`](./sql/DONNEES_TP.md) *(réservé au correcteur)*.
+- L'inventaire des anomalies injectées est documenté dans [`cours/DONNEES_TP.md`](./cours/DONNEES_TP.md) *(réservé au correcteur)*.
 
 ---
 
