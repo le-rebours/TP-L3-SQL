@@ -1,0 +1,38 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+    <h1>{{ titre }}</h1>
+    <p class="intro">Un controller par notion des « Exercices suggérés » du README. Chaque page affiche la requête SQL et son résultat sur la base <code>app_db</code>.</p>
+
+    <div class="grille" style="margin-bottom: 24px">
+        <a class="carte" href="{{ getNameToPath('requetes_simples') }}">
+            <div class="num">RequetesSimplesController</div>
+            <h2>1. Requêtes simples</h2>
+            <p class="notion">WHERE, ORDER BY, LIMIT, COUNT + GROUP BY</p>
+        </a>
+        <a class="carte" href="{{ getNameToPath('requetes_avancees') }}">
+            <div class="num">RequetesAvanceesController</div>
+            <h2>2. Requêtes avancées</h2>
+            <p class="notion">Jointures multiples, HAVING, chiffre d'affaires</p>
+        </a>
+        <a class="carte" href="{{ getNameToPath('jointures') }}">
+            <div class="num">JointuresController</div>
+            <h2>3. Jointures et sous-requêtes</h2>
+            <p class="notion">LEFT JOIN … IS NULL, NOT EXISTS, NOT IN, IN</p>
+        </a>
+        <a class="carte" href="{{ getNameToPath('agregation') }}">
+            <div class="num">AgregationController</div>
+            <h2>4. Fonctions d'agrégation</h2>
+            <p class="notion">AVG, SUM, MIN, MAX, COUNT</p>
+        </a>
+        <a class="carte" href="{{ getNameToPath('explain') }}">
+            <div class="num">ExplainController</div>
+            <h2>5. Plan d'exécution</h2>
+            <p class="notion">EXPLAIN, ANALYZE, index avant / après</p>
+        </a>
+    </div>
+
+    {% include 'requetes/_requete.html.twig' with {r: volumes, numero: 0} %}
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% macro plan(p, libelle) %}
+    <div>
+        <h3 style="margin: 0 0 8px; font-size: 15px">{{ libelle }} <span class="badge">{{ p.date }}</span></h3>
+        <div class="meta">
+            {% if p.scan_complet %}
+                <span class="badge ko">type=ALL : scan complet</span>
+            {% else %}
+                <span class="badge ok">aucun scan complet</span>
+            {% endif %}
+            <span class="badge">≈ {{ p.rows_examinees|number_format(0, ',', ' ') }} lignes estimées</span>
+            {% if p.mesure %}
+                <span class="badge">{{ p.duree_ms }} ms (ANALYZE)</span>
+            {% else %}
+                <span class="badge">non exécutée</span>
+            {% endif %}
+        </div>
+        {% include 'requetes/_tableau.html.twig' with {r: p.explain, surligner_scan: true} %}
+        {% if p.analyze %}
+            <details>
+                <summary>ANALYZE FORMAT=JSON (r_rows, r_total_time_ms…)</summary>
+                <pre><code>{{ p.analyze }}</code></pre>
+            </details>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% block content %}
+    <h1>{{ titre }}</h1>
+    <p class="intro">La base ne contient <strong>aucun index secondaire</strong> : observez les plans, créez les index, puis comparez avant / après.</p>
+
+    {% if message %}<div class="alerte ok">{{ message }}</div>{% endif %}
+
+    <form class="filtre" method="get" action="{{ getNameToPath('explain') }}">
+        <label for="genre">Genre filtré (requête 1) :</label>
+        <select name="genre" id="genre">
+            {% for g in genres %}<option value="{{ g }}" {{ g == genre ? 'selected' }}>{{ g }}</option>{% endfor %}
+        </select>
+        <label><input type="checkbox" name="mesurer" value="1" {{ mesurer ? 'checked' }}> Exécuter aussi la requête lente (~10 s sans index)</label>
+        <button type="submit">Analyser</button>
+    </form>
+
+    {% for cle, a in analyses %}
+        <section class="carte">
+            <h2>{{ loop.index }}. {{ a.titre }}</h2>
+            <p class="notion">{{ a.explication }}</p>
+            <pre><code>{{ a.sql }}</code></pre>
+            {% if a.avant %}
+                <div class="compare">
+                    {{ _self.plan(a.avant, 'AVANT les index') }}
+                    {{ _self.plan(a.courant, 'MAINTENANT') }}
+                </div>
+            {% else %}
+                {{ _self.plan(a.courant, 'Plan actuel') }}
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <section class="carte">
+        <h2>Index secondaires de la base</h2>
+        <p class="notion">Lecture de <code>information_schema.STATISTICS</code> (hors clés primaires).</p>
+        {% if index is empty %}
+            <div class="alerte ko">Aucun index secondaire : toutes les recherches hors clé primaire parcourent la table entière.</div>
+        {% else %}
+            <div class="tableau" style="margin-bottom: 12px">
+                <table>
+                    <thead><tr><th>table</th><th>index</th><th>colonne</th></tr></thead>
+                    <tbody>
+                        {% for i in index %}<tr><td>{{ i.table_name }}</td><td>{{ i.index_name }}</td><td>{{ i.colonne }}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <details>
+            <summary>Voir le SQL de création des index</summary>
+            <pre><code>{{ ddlCreation|join("\n") }}</code></pre>
+        </details>
+        <details>
+            <summary>Voir le SQL de suppression des index</summary>
+            <pre><code>{{ ddlSuppression|join("\n") }}</code></pre>
+        </details>
+
+        <form method="post" action="{{ getNameToPath('explain_index') }}" class="filtre" style="margin: 12px 0 0">
+            {{ csrf_token('explain_index') | raw }}
+            <input type="hidden" name="genre" value="{{ genre }}">
+            {% if mesurer %}<input type="hidden" name="mesurer" value="1">{% endif %}
+            <button type="submit" name="action" value="creer">Créer les index (photo « avant » mémorisée)</button>
+            <button type="submit" name="action" value="supprimer" class="danger">Supprimer les index</button>
+        </form>
+    </section>
+
+    <section class="carte">
+        <h2>Bonnes pratiques retenues</h2>
+        <ul>
+            <li>Remplacer une sous-requête corrélée par une <strong>jointure</strong> ou une <strong>table dérivée / CTE agrégée</strong>.</li>
+            <li><strong>Indexer les colonnes de jointure</strong> (futures clés étrangères) et celles utilisées dans <code>WHERE</code> / <code>ORDER BY</code>.</li>
+            <li>Agréger <strong>avant</strong> de joindre pour réduire le volume tôt.</li>
+            <li>Toujours valider avec <code>EXPLAIN</code> / <code>ANALYZE</code> avant et après.</li>
+        </ul>
+    </section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{# Bloc d'un exercice : consigne + SQL + métriques + résultats. Attend « r » (SqlRunner::run) et « numero ». #}
+<section class="carte">
+    <h2>{{ numero }}. {{ r.titre }}</h2>
+    {% if r.notion %}<p class="notion">{{ r.notion }}</p>{% endif %}
+    <pre><code>{{ r.sql }}</code></pre>
+    {% if not r.erreur %}
+        <div class="meta">
+            {% for cle, valeur in r.params %}<span class="badge">:{{ cle }} = {{ valeur }}</span>{% endfor %}
+            <span class="badge ok">{{ r.total }} ligne{{ r.total > 1 ? 's' }}</span>
+            <span class="badge">{{ r.duree_ms }} ms</span>
+            {% if r.tronque %}<span class="badge">affichage limité aux {{ r.lignes|length }} premières lignes</span>{% endif %}
+        </div>
+    {% endif %}
+    {% include 'requetes/_tableau.html.twig' with {r: r} %}
+</section>

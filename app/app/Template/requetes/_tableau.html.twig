@@ -1,0 +1,23 @@
+{# Tableau de résultats d'une requête : attend la variable « r » produite par SqlRunner::run() #}
+{% if r.erreur %}
+    <div class="alerte ko">Erreur SQL : {{ r.erreur }}</div>
+{% elseif r.total == 0 %}
+    <div class="alerte info">Aucune ligne renvoyée.</div>
+{% else %}
+    <div class="tableau">
+        <table>
+            <thead>
+                <tr>{% for col in r.colonnes %}<th>{{ col }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+                {% for ligne in r.lignes %}
+                    <tr class="{{ surligner_scan|default(false) and ligne.type|default('') == 'ALL' ? 'scan' }}">
+                        {% for col in r.colonnes %}
+                            {% if ligne[col] is null %}<td class="null">NULL</td>{% else %}<td>{{ ligne[col] }}</td>{% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

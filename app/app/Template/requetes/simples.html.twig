@@ -1,0 +1,22 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+    <h1>{{ titre }}</h1>
+    <p class="intro">Sélection, filtre, tri et premier regroupement.</p>
+
+    <form class="filtre" method="get" action="{{ getNameToPath('requetes_simples') }}">
+        <label for="auteur_id">Auteur (requête 1) :</label>
+        <select name="auteur_id" id="auteur_id" onchange="this.form.submit()">
+            {% for a in auteurs %}
+                <option value="{{ a.id }}" {{ a.id == auteurId ? 'selected' }}>{{ a.nom }} {{ a.prenom }} (#{{ a.id }})</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Exécuter</button>
+    </form>
+
+    {% for r in requetes %}
+        {% include 'requetes/_requete.html.twig' with {r: r, numero: loop.index} %}
+    {% endfor %}
+{% endblock %}

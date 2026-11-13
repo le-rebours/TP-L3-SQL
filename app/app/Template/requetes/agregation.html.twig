@@ -1,0 +1,12 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+    <h1>{{ titre }}</h1>
+    <p class="intro">Les fonctions d'agrégation résument un ensemble de lignes en une valeur (globalement ou par groupe).</p>
+
+    {% for r in requetes %}
+        {% include 'requetes/_requete.html.twig' with {r: r, numero: loop.index} %}
+    {% endfor %}
+{% endblock %}

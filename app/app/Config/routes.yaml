@@ -1,0 +1,29 @@
+# Routes du TP SQL Bibliothèque : un controller par notion du README (« Exercices suggérés »)
+index:
+    uri: /
+    controller: Controller\HomeController::index
+    httpMethod: [GET]
+requetes_simples:
+    uri: /requetes-simples
+    controller: Controller\RequetesSimplesController::index
+    httpMethod: [GET]
+requetes_avancees:
+    uri: /requetes-avancees
+    controller: Controller\RequetesAvanceesController::index
+    httpMethod: [GET]
+jointures:
+    uri: /jointures
+    controller: Controller\JointuresController::index
+    httpMethod: [GET]
+agregation:
+    uri: /agregation
+    controller: Controller\AgregationController::index
+    httpMethod: [GET]
+explain:
+    uri: /explain
+    controller: Controller\ExplainController::index
+    httpMethod: [GET]
+explain_index:
+    uri: /explain/index
+    controller: Controller\ExplainController::gererIndex
+    httpMethod: [POST]

@@ -1,0 +1,22 @@
+{% extends "base.html.twig" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block content %}
+    <h1>{{ titre }}</h1>
+    <p class="intro">Chaque consigne est résolue de plusieurs façons : comparez les écritures, le résultat doit être identique.</p>
+
+    <form class="filtre" method="get" action="{{ getNameToPath('jointures') }}">
+        <label for="categorie_id">Catégorie (requêtes 4 et 5) :</label>
+        <select name="categorie_id" id="categorie_id" onchange="this.form.submit()">
+            {% for c in categories %}
+                <option value="{{ c.id }}" {{ c.id == categorieId ? 'selected' }}>{{ c.nom }} (#{{ c.id }})</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Exécuter</button>
+    </form>
+
+    {% for r in requetes %}
+        {% include 'requetes/_requete.html.twig' with {r: r, numero: loop.index} %}
+    {% endfor %}
+{% endblock %}
